@@ -1,0 +1,170 @@
+@startuml TreasureHunt_UML
+
+title Treasure Hunt Game - Class Diagram
+skinparam classAttributeIconSize 0
+
+package "Core Game" {
+    class Constants {
+        {static} +WINDOW_WIDTH: int
+        {static} +WINDOW_HEIGHT: int
+        {static} +TILE_SIZE: int
+        {static} +INITIAL_HEALTH: int
+        {static} +MAX_LIVES: int
+        {static} +TREASURE_POINTS: int
+    }
+
+    class Player {
+        -x, y: int
+        -health, lives: int
+        -inventory: List<Treasure>
+        +move(direction: int)
+        +takeDamage(amount: int)
+        +collectTreasure(t: Treasure)
+        +restoreHealth(amount: int)
+        +draw(g: Graphics)
+    }
+
+    class Treasure {
+        -x, y: int
+        -collected: boolean
+        +collect()
+        +draw(g: Graphics)
+    }
+
+    class Trap {
+        -x, y: int
+        -damage: int
+        +trigger(): int
+        +draw(g: Graphics)
+    }
+
+    class Animal {
+        -x, y: int
+        -animalType: int
+        +move()
+        +draw(g: Graphics)
+    }
+
+    class PowerUp {
+        -x, y: int
+        -powerUpType: int
+        +apply(player: Player)
+        +draw(g: Graphics)
+    }
+
+    class Level {
+        -treasures: List<Treasure>
+        -traps: List<Trap>
+        -animals: List<Animal>
+        -powerUps: List<PowerUp>
+        +addTreasure(x, y)
+        +addTrap(x, y, type)
+        +addAnimal(x, y, type)
+    }
+
+    class LevelLoader {
+        -levels: Map<Integer, Level>
+        +loadLevel(n: int): Level
+    }
+
+    class GameTimer {
+        -startTime: long
+        +start()
+        +pause()
+        +getElapsedSeconds(): int
+    }
+
+    class CollisionDetector {
+        +checkTreasureCollision()
+        +checkTrapCollision()
+        +checkAnimalCollision()
+    }
+
+    class InputHandler {
+        +keyPressed(e: KeyEvent)
+    }
+}
+
+package "Database" {
+    class DatabaseManager <<Singleton>> {
+        {static} -instance
+        -connection: Connection
+        {static} +getInstance()
+        +getConnection()
+    }
+
+    class ScoreRepository {
+        +saveScore(...)
+        +getTop10Scores()
+    }
+
+    class SaveGameRepository {
+        +saveGame(...)
+        +loadGame(id)
+    }
+}
+
+package "UI" {
+    class Game {
+        -cardLayout: CardLayout
+        +showHome()
+        +startGame(level)
+        {static} +main(args)
+    }
+
+    class HomePage {
+        +HomePage(game)
+    }
+
+    class GamePanel {
+        -player: Player
+        -currentLevel: Level
+        -gameTimer: GameTimer
+        +startGame(level)
+        +actionPerformed(e)
+    }
+
+    class GameFrame {
+        -gamePanel: GamePanel
+        +startGame(level)
+    }
+
+    class GameOverDialog {
+        +GameOverDialog(...)
+    }
+}
+
+' Relationships
+Player "1" *-- "0..*" Treasure : inventory
+Level "1" *-- "0..*" Treasure
+Level "1" *-- "0..*" Trap
+Level "1" *-- "0..*" Animal
+Level "1" *-- "0..*" PowerUp
+
+GamePanel o-- Player
+GamePanel o-- Level
+GamePanel o-- GameTimer
+GamePanel o-- CollisionDetector
+GamePanel o-- InputHandler
+GamePanel o-- LevelLoader
+
+Game --> HomePage
+Game --> GamePanel
+GameFrame --> GamePanel
+
+ScoreRepository --> DatabaseManager
+SaveGameRepository --> DatabaseManager
+
+LevelLoader --> Level
+PowerUp --> Player
+InputHandler --> Player
+
+GamePanel ..|> ActionListener
+InputHandler ..|> KeyListener
+
+HomePage --|> JPanel
+GamePanel --|> JPanel
+GameFrame --|> JPanel
+GameOverDialog --|> JDialog
+
+@enduml

@@ -1,0 +1,4 @@
+id,player_name,treasures_collected,time_seconds,level_number,created_at
+1,Ulukbek,10,45,1,2025-12-13 00:15:23
+2,Alice,8,52,2,2025-12-13 00:18:45
+3,Bob,5,38,10,2025-12-13 00:22:10

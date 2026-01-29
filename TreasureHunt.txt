@@ -1,0 +1,73 @@
+For the 5th custom game, based on the provided criteria, here’s an idea for a unique game:
+
+### **Game Idea: "Treasure Hunt"**
+
+#### **Description:**
+
+In this game, the player takes on the role of an explorer in a mysterious island full of treasure. The objective is to find hidden treasure chests scattered around the island while avoiding traps and wild animals. The game is played in a top-down view with simple 2D graphics. The player must use WASD controls to navigate the island and find treasure, and also interact with the environment to avoid danger.
+
+#### **Core Mechanics:**
+
+* **Character Movement**: The player’s character can move around using the WASD keys.
+
+* **Treasures**: Randomly placed treasure chests are hidden in the island. The player must find and collect them to score points.
+
+* **Traps**: There are hidden traps (like spike pits, or falling rocks) that can cause the player to lose health or even lose the game if triggered. The traps are not visible at first but can be detected by interacting with the environment (e.g., stepping on suspicious spots or listening to sounds).
+
+* **Wild Animals**: The island is home to wild animals such as bears, snakes, and wolves. They move around the island, and if they touch the player, the player loses health or a life. The animals have a set pattern, and some of them can be avoided by clever movement. The player can also use certain objects found on the island (like rocks or branches) to distract or temporarily trap animals.
+
+* **Health and Lives**: The player starts with three lives. If the player’s health is reduced to zero (by stepping on a trap or being caught by an animal), they lose a life. If all lives are lost, the game ends.
+
+* **Timer**: A timer runs from the start of the level. The faster the player finds the treasures, the higher their score.
+
+* **Power-ups**: The island has a few power-ups, like health potions, speed boosts, or even a temporary shield against animals.
+
+#### **Database Requirements:**
+
+* **Highscore Table**: Save the player’s name, total points (based on treasures found), and the time taken to complete the game in a database.
+
+* **Leaderboard**: At the end of the game, the player’s score will be added to a leaderboard. The top 10 scores are shown on a highscore screen, where the player can see the best explorers.
+
+* **Save Game Feature**: The game should allow the player to save their progress (e.g., after completing a level), and resume later.
+
+#### **Levels & Level Generation:**
+
+* The island consists of different levels (or islands), each with increasing difficulty. As the player progresses, there are more traps, animals, and treasures to collect.
+
+* **Level Design**: Levels can be generated procedurally, meaning the positions of treasures, traps, and animals are randomized each time the player plays.
+
+* **File Storage**: Levels can either be predefined in separate files or generated dynamically during gameplay.
+
+#### **Additional Features (Optional):**
+
+* **Inventory System**: The player can collect items (like keys to open treasure chests, or tools to disable traps) that are stored in an inventory. These can be accessed using a key press (like "I" to open inventory).
+
+* **Multiplayer Mode**: Allow two players to compete on the same island to see who can find the most treasure in a given time frame.
+
+#### **Graphics and Art Style:**
+
+* The game should use simple 2D sprites for the player character, animals, and items. The environment can be a basic grid-based map, with each tile representing either an empty space, a treasure, a trap, or an animal.
+
+* The interface can display the player’s score, health, and remaining lives in a simple HUD at the top of the screen. A small timer can be placed in the corner.
+
+#### **Implementation Notes:**
+
+* The game can use **randomization** for the treasure locations, traps, and animals to keep the gameplay fresh each time.
+
+* **Event Handlers** will be needed for detecting player movement, interactions with objects (like treasure chests or traps), and collisions with animals.
+
+* For **highscores**, the database could store the player's name, the amount of treasure collected, and the time taken to finish the game. The leaderboard can display the top 10 fastest explorers, with the best times for collecting treasure.
+
+---
+
+### **Game Flow:**
+
+1. **Start Screen**: The player enters their name.
+2. **Level Selection**: Choose to either play a randomly generated level or a predefined level.
+3. **Gameplay**: The player moves through the island, finds treasure, avoids traps, and escapes the wild animals.
+4. **End of Game**: If the player survives and collects enough treasure or loses all their lives, a results screen appears showing their score, time, and rank on the leaderboard.
+5. **Leaderboard**: Display the top 10 high scores, with options to restart or quit.
+
+#### **Summary:**
+
+"Treasure Hunt" offers a fun blend of exploration, puzzle-solving, and survival elements with simple controls and an engaging objective. The random generation of levels ensures that the game remains fresh, while the database feature allows for tracking high scores across multiple playthroughs.

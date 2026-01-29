@@ -1,0 +1,612 @@
+\documentclass[12pt]{article}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{tocloft}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    language=Java,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=none,
+    frame=single,
+    breaklines=true,
+    tabsize=4
+}
+
+\title{Treasure Hunt Game\\Java GUI Implementation using Swing}
+\author{Ulukbek Tursunov\\EY594J@inf.elte.hu\\Neptun: EY594J}
+\date{December 2025}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document describes the design, implementation, and structure of the Treasure Hunt game, developed in Java using Swing. The game features an explorer on a mysterious island collecting treasures while avoiding traps and wild animals. It includes 10 procedurally generated levels, a health and lives system, power-ups, and a SQLite database for storing high scores and saved games. The implementation follows object-oriented principles with 23 classes organized into core game logic, database layer, and UI components.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+%==============================================================================
+\section{Game Overview}
+%==============================================================================
+
+Treasure Hunt is an adventure game where the player controls an explorer navigating an island grid to collect treasure chests while avoiding dangers. The game features:
+
+\begin{itemize}
+    \item 10 procedurally generated levels with increasing difficulty
+    \item Island-themed graphics with grass terrain
+    \item Health and lives system with damage mechanics
+    \item Wild animals with automated movement (bears, snakes, wolves)
+    \item Hidden traps that deal damage
+    \item Three types of power-ups (health potions, speed boost, shield)
+    \item SQLite database for persistent high score and save game storage
+    \item WASD keyboard controls with pause, save, and quit functionality
+\end{itemize}
+
+The player starts with 100 health and 3 lives. Goal is to collect all treasures in each level to progress.
+
+%==============================================================================
+\section{Gameplay Rules}
+%==============================================================================
+
+\begin{enumerate}
+    \item The player starts at the center of each level
+    \item Control the explorer using WASD or arrow keys
+    \item Collect all treasure chests (gold boxes) to complete the level
+    \item Avoid or survive the following hazards:
+    \begin{itemize}
+        \item \textbf{Traps} -- Hidden hazards that deal 20 damage when stepped on
+        \item \textbf{Wild Animals} -- Moving enemies that deal 25 damage on collision
+        \begin{itemize}
+            \item Bears (slow movement)
+            \item Wolves (medium speed)
+            \item Snakes (fast movement)
+        \end{itemize}
+    \end{itemize}
+    \item Collect power-ups to gain advantages:
+    \begin{itemize}
+        \item Health Potion (restores 30 HP)
+        \item Speed Boost (temporary movement advantage)
+        \item Shield (temporary invulnerability)
+    \end{itemize}
+    \item Health ranges from 0-100; losing all health costs one life
+    \item Game ends when all 3 lives are lost
+    \item Win condition: collect all treasures in the level
+    \item Save game progress at any time using the Game menu
+    \item Press ESC or use menu to pause/resume
+\end{enumerate}
+
+%==============================================================================
+\section{System Architecture}
+%==============================================================================
+
+The implementation consists of three main layers:
+
+\begin{itemize}
+    \item \textbf{Core Game Classes} -- Game entities and logic (Player, Treasure, Trap, Animal, PowerUp, Level, etc.)
+    \item \textbf{Database Layer} -- SQLite connection and CRUD operations (DatabaseManager, ScoreRepository, SaveGameRepository)
+    \item \textbf{UI Screens} -- Swing components for user interface (Game, HomePage, GamePanel, GameOverDialog, etc.)
+\end{itemize}
+
+\subsection{Class Diagram}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{class.png}
+    \caption{UML Class Diagram showing all 23 classes and their relationships}
+\end{figure}
+
+%==============================================================================
+\section{Class Descriptions}
+%==============================================================================
+
+\subsection{Core Game Classes}
+
+\subsubsection{Constants.java}
+Stores all game configuration values:
+\begin{lstlisting}
+public static final int WINDOW_WIDTH = 800;
+public static final int WINDOW_HEIGHT = 640;
+public static final int TILE_SIZE = 30;
+public static final int INITIAL_HEALTH = 100;
+public static final int MAX_LIVES = 3;
+public static final int TREASURE_POINTS = 10;
+public static final int TOTAL_LEVELS = 10;
+\end{lstlisting}
+
+\subsubsection{Player.java}
+Manages the player character with movement, health, and inventory:
+\begin{lstlisting}
+public void move(int direction);
+public void takeDamage(int amount);
+public void collectTreasure(Treasure treasure);
+public void restoreHealth(int amount);
+public void activateShield(int duration);
+public void activateSpeedBoost(int duration);
+public void updatePowerUps();
+\end{lstlisting}
+
+\subsubsection{Treasure.java}
+Represents collectible treasure chests worth 10 points each.
+
+\subsubsection{Trap.java}
+Hidden hazards that trigger and deal damage when the player steps on them.
+
+\subsubsection{Animal.java}
+Moving enemies with Automated behavior:
+\begin{lstlisting}
+public void move();              // AI movement
+public void changeDirection();   // Random direction change
+private int getMovementSpeed();  // Speed based on type
+\end{lstlisting}
+
+Three animal types with different speeds:
+\begin{itemize}
+    \item Bear -- Slowest (moves every 4 ticks)
+    \item Wolf -- Medium (moves every 3 ticks)
+    \item Snake -- Fastest (moves every 2 ticks)
+\end{itemize}
+
+\subsubsection{PowerUp.java}
+Collectible items providing temporary benefits:
+\begin{lstlisting}
+public void apply(Player player);
+\end{lstlisting}
+
+\subsubsection{Level.java}
+Data structure containing all entities in a level.
+
+\subsubsection{LevelLoader.java}
+Generates 10 procedural levels with unique position tracking to prevent overlaps:
+\begin{lstlisting}
+private Level generateLevel(int levelNumber);
+private boolean isNearStart(int x, int y, ...);
+\end{lstlisting}
+
+Difficulty progression:
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Level} & \textbf{Treasures} & \textbf{Traps} & \textbf{Animals} & \textbf{Power-ups} \\
+\hline
+1 & 10 & 3 & 1 & 4 \\
+3 & 8 & 5 & 2 & 4 \\
+5 & 6 & 7 & 3 & 3 \\
+10 & 5 & 12 & 5 & 1 \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{CollisionDetector.java}
+Checks for all collision types:
+\begin{lstlisting}
+public Treasure checkTreasureCollision(Player, List<Treasure>);
+public Trap checkTrapCollision(Player, List<Trap>);
+public Animal checkAnimalCollision(Player, List<Animal>);
+public PowerUp checkPowerUpCollision(Player, List<PowerUp>);
+\end{lstlisting}
+
+\subsubsection{InputHandler.java}
+Implements KeyListener for WASD/arrow keys and ESC for pause:
+\begin{lstlisting}
+public void setPlayer(Player player);
+public void setGamePanel(GamePanel gamePanel);
+public void setEnabled(boolean enabled);
+\end{lstlisting}
+
+\subsubsection{GameTimer.java}
+Tracks elapsed time with pause/resume support:
+\begin{lstlisting}
+public void start();
+public void stop();
+public void pause();
+public void resume();
+public int getElapsedSeconds();
+public String getFormattedTime();  // Returns "MM:SS"
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\subsection{Database Layer}
+
+\subsubsection{DatabaseManager.java}
+Singleton class managing SQLite database connection:
+\begin{lstlisting}
+public static DatabaseManager getInstance();
+public Connection getConnection();
+public boolean isAvailable();
+\end{lstlisting}
+
+Creates two database tables on initialization:
+\begin{lstlisting}[language=SQL]
+CREATE TABLE LEADERBOARD (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_name TEXT NOT NULL,
+    treasures_collected INTEGER NOT NULL,
+    time_seconds INTEGER NOT NULL,
+    level_number INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE SAVED_GAMES (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_name TEXT NOT NULL,
+    level_number INTEGER NOT NULL,
+    player_x INTEGER NOT NULL,
+    player_y INTEGER NOT NULL,
+    health INTEGER NOT NULL,
+    lives INTEGER NOT NULL,
+    treasures_collected INTEGER NOT NULL,
+    time_elapsed INTEGER NOT NULL,
+    collected_treasure_positions TEXT,
+    saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+\end{lstlisting}
+
+\subsubsection{ScoreRepository.java}
+High-level CRUD operations for leaderboard:
+\begin{lstlisting}
+public boolean saveScore(String playerName, 
+    int treasuresCollected, int timeSeconds, int levelNumber);
+public List<ScoreEntry> getTop10Scores();
+public boolean clearScores();
+\end{lstlisting}
+
+SQL query for top 10 scores:
+\begin{lstlisting}[language=SQL]
+SELECT * FROM LEADERBOARD 
+ORDER BY treasures_collected DESC, time_seconds ASC 
+LIMIT 10;
+\end{lstlisting}
+
+\subsubsection{SaveGameRepository.java}
+Manages save and load game operations:
+\begin{lstlisting}
+public boolean saveGame(String playerName, int levelNumber,
+    int playerX, int playerY, int health, int lives,
+    int treasuresCollected, int timeElapsed,
+    String collectedTreasurePositions);
+public List<SavedGameEntry> getSavedGames();
+public SavedGameEntry loadGame(int saveId);
+public boolean deleteSaveGame(int saveId);
+\end{lstlisting}
+
+The \texttt{collected\_treasure\_positions} field stores coordinates as semicolon-separated "x,y" pairs to restore collected treasures when loading.
+
+%------------------------------------------------------------------------------
+\subsection{UI Screens}
+
+\subsubsection{Game.java}
+Main application entry point using CardLayout for screen switching:
+\begin{lstlisting}
+public void showHome();
+public void showLevelSelect();
+public void showLeaderboard();
+public void showLoadGame();
+public void startGame(int level);
+public void loadSavedGame(SavedGameEntry savedGame);
+\end{lstlisting}
+
+\subsubsection{HomePage.java}
+Main menu with five buttons: New Game, Load Game, Level Select, Leaderboard, Exit.
+
+\subsubsection{LevelSelectScreen.java}
+Displays 10 level buttons in a 2×5 grid with color-coded difficulty:
+\begin{itemize}
+    \item Green -- Levels 1-3 (Easy)
+    \item Orange -- Levels 4-6 (Medium)
+    \item Red -- Levels 7-10 (Hard)
+\end{itemize}
+
+\subsubsection{LoadGameScreen.java}
+Shows saved games in a JTable with Load and Delete buttons.
+
+\subsubsection{LeaderboardScreen.java}
+Shows top 10 scores in a JTable with Refresh and Clear buttons.
+
+\subsubsection{GamePanel.java}
+Main game canvas handling:
+\begin{itemize}
+    \item Game loop (javax.swing.Timer at 100ms interval)
+    \item Rendering player, treasures, traps, animals, power-ups
+    \item Collision detection and response
+    \item HUD display (health bar, lives, treasures, time, level)
+    \item Pause/resume functionality
+\end{itemize}
+
+\subsubsection{GameFrame.java}
+Container with JMenuBar providing:
+\begin{itemize}
+    \item Game menu: Pause/Resume, Save Game, Return to Home, Exit
+    \item Confirmation dialogs for quit actions
+\end{itemize}
+
+\subsubsection{GameOverDialog.java}
+Modal dialog shown when game ends (victory or defeat):
+\begin{itemize}
+    \item Displays treasures collected, time, level, and calculated score
+    \item Shows score breakdown (treasures × points)
+    \item Text field for player name input
+    \item Buttons: Save \& Exit, Restart, Home
+\end{itemize}
+
+\subsubsection{InventoryDialog.java}
+Shows collected treasures and active power-ups.
+
+%==============================================================================
+\section{Database Implementation}
+%==============================================================================
+
+\subsection{Storage}
+The game uses SQLite database stored in file \texttt{treasurehunt.db}.
+
+\subsection{Required Libraries}
+\begin{itemize}
+    \item \texttt{sqlite-jdbc-3.44.1.0.jar} -- JDBC driver
+    \item \texttt{slf4j-api-2.0.9.jar} -- Logging API
+    \item \texttt{slf4j-simple-2.0.9.jar} -- Logging implementation
+\end{itemize}
+
+\subsection{Data Flow -- High Scores}
+\begin{enumerate}
+    \item Player wins or loses game $\rightarrow$ GameOverDialog opens
+    \item Player enters name, clicks "Save \& Exit"
+    \item ScoreRepository.saveScore() executes SQL INSERT
+    \item Data stored in treasurehunt.db LEADERBOARD table
+\end{enumerate}
+
+\subsection{Data Flow -- Save/Load Game}
+\begin{enumerate}
+    \item During gameplay, select Game $\rightarrow$ Save Game
+    \item SaveGameRepository.saveGame() stores complete game state
+    \item From home screen, select Load Game
+    \item Select saved game from table, click Load
+    \item SaveGameRepository.loadGame(id) retrieves state
+    \item Game resumes with restored position, health, lives, and collected treasures
+\end{enumerate}
+
+\subsection{Sample SQL Operations}
+
+\textbf{Insert Score:}
+\begin{lstlisting}[language=SQL]
+INSERT INTO LEADERBOARD 
+(player_name, treasures_collected, time_seconds, level_number) 
+VALUES (?, ?, ?, ?);
+\end{lstlisting}
+
+\textbf{Get Top 10:}
+\begin{lstlisting}[language=SQL]
+SELECT * FROM LEADERBOARD 
+ORDER BY treasures_collected DESC, time_seconds ASC 
+LIMIT 10;
+\end{lstlisting}
+
+\textbf{Save Game:}
+\begin{lstlisting}[language=SQL]
+INSERT OR REPLACE INTO SAVED_GAMES 
+(player_name, level_number, player_x, player_y, 
+ health, lives, treasures_collected, time_elapsed,
+ collected_treasure_positions)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+\end{lstlisting}
+
+\textbf{Load Game:}
+\begin{lstlisting}[language=SQL]
+SELECT * FROM SAVED_GAMES WHERE id = ?;
+\end{lstlisting}
+
+%==============================================================================
+\section{Event Handling}
+%==============================================================================
+
+\subsection{Keyboard Events}
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Key} & \textbf{Action} \\
+\hline
+W / $\uparrow$ & Move Up \\
+A / $\leftarrow$ & Move Left \\
+S / $\downarrow$ & Move Down \\
+D / $\rightarrow$ & Move Right \\
+I & Open Inventory \\
+ESC & Pause/Resume \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Button Events}
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Button} & \textbf{Screen} & \textbf{Action} \\
+\hline
+New Game & HomePage & startGame(1) \\
+Load Game & HomePage & showLoadGame() \\
+Level Select & HomePage & showLevelSelect() \\
+Leaderboard & HomePage & showLeaderboard() \\
+Exit & HomePage & System.exit(0) \\
+Level 1--10 & LevelSelectScreen & startGame(n) \\
+Load & LoadGameScreen & loadSavedGame(entry) \\
+Delete & LoadGameScreen & deleteSaveGame(id) \\
+Save \& Exit & GameOverDialog & saveScore() \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Menu Events}
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Menu Item} & \textbf{Action} \\
+\hline
+Game $\rightarrow$ Pause/Resume & Toggle pause state \\
+Game $\rightarrow$ Save Game & Save current progress \\
+Game $\rightarrow$ Return to Home & Quit to main menu \\
+Game $\rightarrow$ Exit Game & Close application \\
+\hline
+\end{tabular}
+\end{center}
+
+%==============================================================================
+\section{Game Mechanics}
+%==============================================================================
+
+\subsection{Health and Lives}
+\begin{itemize}
+    \item Initial health: 100 HP
+    \item Initial lives: 3
+    \item Taking damage reduces health
+    \item Health reaching 0 costs one life and resets health to 100
+    \item Game over when all 3 lives are lost
+\end{itemize}
+
+\subsection{Damage Sources}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Source} & \textbf{Damage} \\
+\hline
+Trap & 20 HP \\
+Animal (Bear/Wolf/Snake) & 25 HP \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Power-ups}
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Power-up} & \textbf{Effect} \\
+\hline
+Health Potion & Restore 30 HP (max 100) \\
+Speed Boost & Faster movement for 100 ticks \\
+Shield & Invulnerability for 150 ticks \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Scoring}
+Score = Treasures Collected × 10 points
+
+The leaderboard ranks players by:
+\begin{enumerate}
+    \item Treasures collected (descending)
+    \item Time taken (ascending) -- as tiebreaker
+\end{enumerate}
+
+%==============================================================================
+\section{Procedural Level Generation}
+%==============================================================================
+
+The LevelLoader class generates unique positions for all entities using HashSet tracking to prevent overlaps. This ensures all treasures are collectible and no entities spawn on top of each other.
+
+\begin{lstlisting}
+java.util.Set<String> usedPositions = new HashSet<>();
+
+// Spawn treasure
+while (treasuresAdded < treasureCount) {
+    int x = random.nextInt(GRID_WIDTH);
+    int y = random.nextInt(GRID_HEIGHT);
+    String posKey = x + "," + y;
+    
+    if (!usedPositions.contains(posKey)) {
+        level.addTreasure(x, y);
+        usedPositions.add(posKey);
+        treasuresAdded++;
+    }
+}
+\end{lstlisting}
+
+%==============================================================================
+\section{Running the Application}
+%==============================================================================
+
+\subsection{In NetBeans}
+\begin{enumerate}
+    \item Open project in NetBeans
+    \item Add JAR files from \texttt{lib/} to Libraries
+    \item Press F6 or click Run Project
+\end{enumerate}
+
+\subsection{Command Line}
+\begin{lstlisting}[language=bash]
+cd TreasureHunt
+javac -d build/classes -cp "lib/*" src/treasurehunt/*.java
+java -cp "build/classes:lib/*" treasurehunt.Game
+\end{lstlisting}
+
+\subsection{Using Ant}
+\begin{lstlisting}[language=bash]
+ant compile    # Compile all sources
+ant run        # Run the game
+ant jar        # Create executable JAR
+\end{lstlisting}
+
+%==============================================================================
+\section{Bug Fixes and Improvements}
+%==============================================================================
+
+\subsection{Timer Display Fix}
+Issue: Timer showed 00:00 on game over and leaderboard.
+
+Solution: Capture elapsed time \textbf{before} stopping the timer:
+\begin{lstlisting}
+final int finalTime = gameTimer.getElapsedSeconds();
+stopGame();  // Now safe to stop
+GameOverDialog dialog = new GameOverDialog(..., finalTime, ...);
+\end{lstlisting}
+
+\subsection{Treasure Spawn Deduplication}
+Issue: Multiple treasures spawning at same coordinates.
+
+Solution: Track used positions with HashSet to ensure uniqueness.
+
+\subsection{Display Area Fix}
+Issue: Bottom grid cells cut off by menu bar.
+
+Solution: Increased window height from 600px to 640px.
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+
+This project demonstrates:
+\begin{itemize}
+    \item Clean object-oriented structure with 23 classes
+    \item Clear separation between game logic, database, and UI
+    \item SQLite database for persistent storage (scores and save games)
+    \item Procedural level generation with difficulty scaling
+    \item Advanced game mechanics (health/lives, power-ups, AI enemies)
+    \item Polished user interface with island theme
+    \item Comprehensive pause, save, and load functionality
+\end{itemize}
+
+The implementation fully satisfies the requirements of the Treasure Hunt game:
+\begin{itemize}
+    \item[$\checkmark$] WASD movement controls
+    \item[$\checkmark$] Collectible treasures
+    \item[$\checkmark$] Traps dealing damage
+    \item[$\checkmark$] Wild animals with automated movement
+    \item[$\checkmark$] Health and lives system
+    \item[$\checkmark$] Timer tracking elapsed time
+    \item[$\checkmark$] Power-ups with temporary effects
+    \item[$\checkmark$] 10 procedurally generated levels
+    \item[$\checkmark$] High score leaderboard
+    \item[$\checkmark$] Save and load game feature
+    \item[$\checkmark$] Game over dialog with score entry
+    \item[$\checkmark$] Pause, save, and quit during gameplay
+\end{itemize}
+
+\end{document}
